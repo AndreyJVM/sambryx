@@ -1,0 +1,79 @@
+name: Verify and recover Sambryx v0.17.0 image
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
+  packages: write
+concurrency:
+  group: sambryx-release-mutation
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.repository == 'AndreyJVM/sambryx' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SHA: a1d6f7be3d61c9470152388b817c6a5050259ac9
+      IMAGE: ghcr.io/andreyjvm/sambryx
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: a1d6f7be3d61c9470152388b817c6a5050259ac9
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: tools/smoke/pom.xml
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-files-53018381779-1
+          run-id: 53018381779
+          github-token: ${{ github.token }}
+          path: target
+      - name: Require original tag, empty draft and tested artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SHA"
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/v0.17.0 --jq .sha)" = "$SHA"
+          gh api repos/$GITHUB_REPOSITORY/releases/505719894 | jq -e '.draft and .tag_name=="v0.17.0" and (.assets|length)==0'
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/53018381779/jobs | jq -e '[.jobs[]|select(.name=="Quality Gate" and .conclusion=="success")]|length==1'
+          echo "ed1cf1890cd0f89238d0b407afd8fa967a772052176502a6d6e3875c0ae7afd3  target/application.jar" | sha256sum -c -
+          bash scripts/ci/release/select-jar.sh target
+          python3 - <<'PY'
+          from scripts.ci.release.release import Services, check_version
+          import os
+          check_version('target/application.jar','v0.17.0')
+          Services(os.environ['GITHUB_REPOSITORY']).check_codeql(os.environ['SHA'])
+          PY
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish only if the version is absent
+        run: |
+          set -euo pipefail
+          check_absent() {
+            GH_TOKEN="${{ github.token }}" python3 - <<'PY'
+          from scripts.ci.release.release import Services
+          import os,sys
+          if Services(os.environ['GITHUB_REPOSITORY']).digest('0.17.0') is not None:
+              sys.exit("Version already exists. Never overwrite it.")
+          PY
+          }
+          check_absent
+          docker build --platform linux/amd64 --label org.opencontainers.image.version=0.17.0 --label org.opencontainers.image.revision="$SHA" --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" --build-arg JAR_FILE=target/application.jar -t "$IMAGE:0.17.0" .
+          bash mvnw -B -f tools/smoke/pom.xml -Pdocker-smoke verify -Dsmoke.image="$IMAGE:0.17.0" -Dsmoke.jar="$PWD/target/application.jar"
+          check_absent
+          docker push "$IMAGE:0.17.0"
+      - name: Verify anonymous pull and runtime
+        run: |
+          set -euo pipefail
+          docker --config "$(mktemp -d)" pull "$IMAGE:0.17.0"
+          ref=$(docker image inspect "$IMAGE:0.17.0" --format '{{index .RepoDigests 0}}')
+          docker --config "$(mktemp -d)" pull "$ref"
+          bash mvnw -B -f tools/smoke/pom.xml -Pdocker-smoke verify -Dsmoke.image="$ref" -Dsmoke.jar="$PWD/target/application.jar"
