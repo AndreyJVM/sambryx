@@ -83,13 +83,16 @@ export default function DashboardPage() {
   );
   const mounted = useRef(false);
   const fetching = useRef(false);
+  const generation = useRef(0);
   const controlling = useRef(false);
   const { info, error: toastError } = useToast();
   const { confirm } = useConfirm();
   const { t, lang } = useTranslation();
 
-  const refresh = useCallback(async () => {
-    if (fetching.current) return;
+  const refresh = useCallback(async (afterControl = false) => {
+    if (fetching.current && !afterControl) return;
+    // A successful command supersedes any read started before it.
+    const request = ++generation.current;
     fetching.current = true;
     if (mounted.current) setRefreshing(true);
     try {
@@ -97,7 +100,7 @@ export default function DashboardPage() {
         api.get<DashboardData>("/api/monitoring/dashboard"),
         api.get<DiskUsage>("/api/fs/disk-usage?path=/"),
       ]);
-      if (!mounted.current) return;
+      if (!mounted.current || request !== generation.current) return;
       if (overview.status === "fulfilled") {
         setData(overview.value);
         setUpdatedAt(new Date());
@@ -112,10 +115,12 @@ export default function DashboardPage() {
         setDiskError(getErrorMessage(storage.reason));
       }
     } finally {
-      fetching.current = false;
-      if (mounted.current) {
-        setInitialLoading(false);
-        setRefreshing(false);
+      if (request === generation.current) {
+        fetching.current = false;
+        if (mounted.current) {
+          setInitialLoading(false);
+          setRefreshing(false);
+        }
       }
     }
   }, []);
@@ -128,6 +133,7 @@ export default function DashboardPage() {
     }, 10000);
     return () => {
       mounted.current = false;
+      fetching.current = false;
       clearInterval(interval);
     };
   }, [refresh]);
@@ -162,7 +168,7 @@ export default function DashboardPage() {
           `dashboard.${action === "start" ? "started" : action === "stop" ? "stopped" : "restarted"}`,
         ),
       );
-      await refresh();
+      await refresh(true);
     } catch (err) {
       if (mounted.current)
         toastError(t("dashboard.controlError"), getErrorMessage(err));

@@ -27,7 +27,7 @@ class CommandProcessTest {
                 Map.of("SMOKE_FIXTURE", "synthetic-fixture"),
                 "");
         assertEquals(0, result.exitCode());
-        assertEquals("synthetic-fixture\n" + directory + "\n", result.output());
+        assertEquals("synthetic-fixture\n" + directory.toRealPath() + "\n", result.output());
     }
 
     @Test

@@ -131,9 +131,10 @@ public final class LinuxCommands {
     }
 
     public static String findDirectories(String path) {
-        return String.format(
-                "sudo find -L %s -mindepth 1 -maxdepth 1 ! -name '.*' -printf '%%y|%%s|%%p\\n' 2>/dev/null | sort",
+        String listing = String.format(
+                "sudo find -L %s -mindepth 1 -maxdepth 1 ! -name '.*' -printf '%%y|%%s|%%p\\n' | sort",
                 escape(requireValidPath(path)));
+        return "bash -o pipefail -c " + escape(listing);
     }
 
     public static String mkdir(String path) {

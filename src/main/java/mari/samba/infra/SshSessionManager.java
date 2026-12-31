@@ -5,7 +5,6 @@ import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.JSchException;
 import com.jcraft.jsch.Session;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -139,8 +138,8 @@ public class SshSessionManager implements CommandExecutor {
             try (InputStream input = inputData == null
                             ? null
                             : new ByteArrayInputStream(inputData.getBytes(StandardCharsets.UTF_8));
-                    var stdout = new ByteArrayOutputStream();
-                    var stderr = new ByteArrayOutputStream()) {
+                    var stdout = new LimitedOutput(4 * 1024 * 1024);
+                    var stderr = new LimitedOutput(256 * 1024)) {
                 channel.setOutputStream(stdout);
                 channel.setErrStream(stderr);
                 if (input != null) channel.setInputStream(input);
@@ -155,8 +154,7 @@ public class SshSessionManager implements CommandExecutor {
 
                 int exitStatus = channel.getExitStatus();
                 if (exitStatus != 0) log.warn("SSH command failed with code {}", exitStatus);
-                return new CommandResult(
-                        exitStatus, stdout.toString(StandardCharsets.UTF_8), stderr.toString(StandardCharsets.UTF_8));
+                return new CommandResult(exitStatus, stdout.text(), stderr.text());
             }
 
         } catch (SambaCommandException e) {

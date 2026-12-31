@@ -315,6 +315,8 @@ class BackupCollisionTest {
         assertThatThrownBy(() ->
                         service.restoreBackup("session", backup().getFileName().toString()))
                 .isInstanceOf(SambaCommandException.class)
+                .hasMessageContaining("RETENTION")
+                .cause()
                 .hasMessageContaining("Backup enumeration failed");
 
         assertThat(Files.readString(config)).isEqualTo("selected");
@@ -334,6 +336,8 @@ class BackupCollisionTest {
         assertThatThrownBy(() ->
                         service.restoreBackup("session", backup().getFileName().toString()))
                 .isInstanceOf(SambaCommandException.class)
+                .hasMessageContaining("RETENTION")
+                .cause()
                 .hasMessageContaining("Retention deletion failed");
 
         assertThat(Files.readString(config)).isEqualTo("selected");
@@ -357,6 +361,8 @@ class BackupCollisionTest {
         assertThatThrownBy(() ->
                         service.restoreBackup("session", backup().getFileName().toString()))
                 .isInstanceOf(SambaCommandException.class)
+                .hasMessageContaining("COPY")
+                .cause()
                 .hasMessageContaining("Restore copy failed");
 
         assertThat(Files.readString(config)).isEqualTo("partial");
@@ -374,6 +380,8 @@ class BackupCollisionTest {
         assertThatThrownBy(() ->
                         service.restoreBackup("session", backup().getFileName().toString()))
                 .isInstanceOf(SambaCommandException.class)
+                .hasMessageContaining("RESTART")
+                .cause()
                 .hasMessageContaining("Restart failed");
 
         assertThat(Files.readString(config)).isEqualTo("selected");

@@ -1,7 +1,7 @@
 import { getErrorMessage } from "../../lib/errors";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Save, RotateCcw, Clock, ArrowLeft, RefreshCw, AlertTriangle, Settings2 } from "lucide-react";
-import { api } from "../../lib/api";
+import { api, ApiError } from "../../lib/api";
 import { useToast } from "../../components/ui/toast";
 import { useConfirm } from "../../components/ui/confirm";
 import { Toggle } from "../../components/ui/toggle";
@@ -58,7 +58,7 @@ export default function ConfigPage() {
   const restoreResultRef = useRef<HTMLDivElement>(null);
   const restoreProgressRef = useRef<HTMLParagraphElement>(null);
   const [restoring, setRestoring] = useState<string | null>(null);
-  const [restoreResult, setRestoreResult] = useState<{ filename: string; success: boolean } | null>(null);
+  const [restoreResult, setRestoreResult] = useState<{ filename: string; success: boolean; code?: string } | null>(null);
   const [loadError, setLoadError] = useState("");
   const [backupError, setBackupError] = useState(false);
   const [loadingBackups, setLoadingBackups] = useState(false);
@@ -226,8 +226,8 @@ export default function ConfigPage() {
       setRestoring(filename);
       try {
         await api.post(`/api/config/backups/${encodeURIComponent(filename)}/restore`);
-      } catch {
-        setRestoreResult({ filename, success: false });
+      } catch (err) {
+        setRestoreResult({ filename, success: false, code: err instanceof ApiError ? err.details?.code : undefined });
         return;
       }
       setRestoreResult({ filename, success: true });
@@ -444,7 +444,10 @@ export default function ConfigPage() {
           <div ref={restoreResultRef} role={restoreResult.success ? "status" : "alert"} className="bg-surface-2 border border-border rounded-lg p-4 break-words">
             <p className="font-semibold">{t(restoreResult.success ? "config.restoreSuccess" : "config.restoreError")}</p>
             <p className="font-mono text-sm mt-2">{restoreResult.filename}</p>
-            <p className="text-sm text-text-muted mt-2">{t(restoreResult.success ? "config.restoreSuccessDetail" : "config.restoreErrorDetail")}</p>
+            <p className="text-sm text-text-muted mt-2">{t(restoreResult.success ? "config.restoreSuccessDetail" : restoreResult.code === "RESTORE_RETENTION"
+                ? "config.restoreRetentionError" : restoreResult.code === "RESTORE_RESTART"
+                ? "config.restoreRestartError" : restoreResult.code === "RESTORE_COPY"
+                ? "config.restoreCopyError" : "config.restoreErrorDetail")}</p>
           </div>
         )}
         <section aria-labelledby="config-backups-title" className="bg-surface rounded-lg border border-border overflow-hidden">

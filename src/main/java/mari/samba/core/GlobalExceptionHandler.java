@@ -97,6 +97,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(msg));
     }
 
+    @ExceptionHandler(RestoreException.class)
+    public ResponseEntity<ApiResponse<java.util.Map<String, String>>> restoreFailed(RestoreException failure) {
+        log.error("Configuration restore failed at stage {}", failure.code());
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ApiResponse<>(false, failure.getMessage(), java.util.Map.of("code", failure.code())));
+    }
+
     @ExceptionHandler(SambaCommandException.class)
     public ResponseEntity<ApiResponse<Void>> handleSambaCommandException(
             @NonNull SambaCommandException ex, @NonNull HttpServletRequest request) {

@@ -52,7 +52,8 @@ if ! paths=$(jq -er '
     echo "Compose did not resolve the required known_hosts and TLS file paths." >&2
     exit 1
 fi
-mapfile -t files <<< "$paths"
+files=()
+while IFS= read -r path; do files+=("$path"); done <<< "$paths"
 labels=(known_hosts "TLS certificate" "TLS private key")
 for index in 0 1 2; do
     file=${files[$index]}

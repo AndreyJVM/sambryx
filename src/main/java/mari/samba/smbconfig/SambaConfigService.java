@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import mari.samba.config.SambaProperties;
+import mari.samba.core.RestoreException;
 import mari.samba.core.SambaCommandException;
 import mari.samba.infra.CommandExecutor;
 import mari.samba.infra.LinuxCommands;
@@ -61,7 +62,7 @@ public class SambaConfigService {
     }
 
     /** Creates a backup of smb.conf and retains up to 10 latest backups. */
-    public void createBackup(@NonNull String sessionId) {
+    public synchronized void createBackup(@NonNull String sessionId) {
         createBackupSnapshot(sessionId);
         commandExecutor.execute(sessionId, LinuxCommands.cleanupOldBackups(backupDir, 10));
         log.info("Created configuration backup");
@@ -122,7 +123,7 @@ public class SambaConfigService {
      * Restores the Samba configuration from a specific backup file.
      * The backup must pass {@code testparm} validation before replacing configuration and restarting {@code smbd}.
      */
-    public void restoreBackup(@NonNull String sessionId, @NonNull String filename) {
+    public synchronized void restoreBackup(@NonNull String sessionId, @NonNull String filename) {
         if (!filename.matches("^smb\\.conf\\.backup_\\d{8}_\\d{6}(?:_[1-9][0-9]?)?$")) {
             throw new IllegalArgumentException("Invalid backup filename format.");
         }
@@ -131,10 +132,17 @@ public class SambaConfigService {
         commandExecutor.execute(sessionId, LinuxCommands.testparmSilent(backupFile));
         createBackupSnapshot(sessionId);
 
-        commandExecutor.execute(sessionId, LinuxCommands.copy(backupFile, configPath));
-        // Consume the selected source before retention can remove it.
-        commandExecutor.execute(sessionId, LinuxCommands.cleanupOldBackups(backupDir, 10));
-        commandExecutor.execute(sessionId, LinuxCommands.systemctl("restart", "smbd"));
+        RestoreException.Stage stage = RestoreException.Stage.COPY;
+        try {
+            commandExecutor.execute(sessionId, LinuxCommands.copy(backupFile, configPath));
+            // Consume the selected source before retention can remove it.
+            stage = RestoreException.Stage.RETENTION;
+            commandExecutor.execute(sessionId, LinuxCommands.cleanupOldBackups(backupDir, 10));
+            stage = RestoreException.Stage.RESTART;
+            commandExecutor.execute(sessionId, LinuxCommands.systemctl("restart", "smbd"));
+        } catch (SambaCommandException failure) {
+            throw new RestoreException(stage, failure);
+        }
         log.info("Restored configuration from backup {} and restarted smbd", filename);
     }
 
@@ -142,7 +150,7 @@ public class SambaConfigService {
      * Replaces the current configuration file with new content.
      * Syntax is checked with {@code testparm} before overwriting configuration and restarting {@code smbd}.
      */
-    public void updateSmbConf(@NonNull String sessionId, @NonNull String content) {
+    public synchronized void updateSmbConf(@NonNull String sessionId, @NonNull String content) {
         var permissionResult = commandExecutor.executeCommand(sessionId, LinuxCommands.configSavePermissionProbe());
         if (permissionResult == null || !permissionResult.isSuccess()) {
             throw new SambaCommandException("Review configuration save sudo permissions with the server administrator: "
@@ -160,7 +168,7 @@ public class SambaConfigService {
         return smbConfParser.parseGlobalConfig(content);
     }
 
-    public void updateGlobalConfig(@NonNull String sessionId, @NonNull SambaGlobalConfigDto dto) {
+    public synchronized void updateGlobalConfig(@NonNull String sessionId, @NonNull SambaGlobalConfigDto dto) {
         String currentContent = getSmbConfContent(sessionId);
         String updatedContent = smbConfParser.updateGlobalSection(currentContent, dto);
         updateSmbConf(sessionId, updatedContent);
