@@ -11,6 +11,8 @@ import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.stream.Stream;
 import mari.samba.auth.AuthApiController;
 import mari.samba.auth.AuthServiceImpl;
@@ -33,7 +35,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -43,6 +48,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest({AuthApiController.class, ConfigApiController.class})
 @Import({
     SecurityConfig.class,
+    BackupComparisonHttpIntegrationTest.TimeConfiguration.class,
     AuthServiceImpl.class,
     BruteForceProtectionServiceImpl.class,
     ExecutionSessionManager.class,
@@ -70,13 +76,41 @@ class BackupComparisonHttpIntegrationTest {
     @MockitoBean
     private SshSessionManager ssh;
 
-    // The scheduled session cleanup continues between test methods.
-    @MockitoBean(name = "sessionClock", reset = org.springframework.test.context.bean.override.mockito.MockReset.NONE)
-    private Clock clock;
+    // Cleanup continues after each method, so its clock must never reset to null.
+    @Autowired
+    private ControlledClock clock;
+
+    @TestConfiguration
+    static class TimeConfiguration {
+        @Bean
+        @Primary
+        ControlledClock newClock() {
+            return new ControlledClock();
+        }
+    }
+
+    static final class ControlledClock extends Clock {
+        private volatile Instant current = NOW;
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return Clock.fixed(current, zone);
+        }
+
+        @Override
+        public Instant instant() {
+            return current;
+        }
+    }
 
     @BeforeEach
     void setClock() {
-        when(clock.instant()).thenReturn(NOW);
+        clock.current = NOW;
     }
 
     @AfterEach
@@ -141,7 +175,7 @@ class BackupComparisonHttpIntegrationTest {
     @Test
     void expiredAdministratorSessionRejectsComparisonBeforeReads() throws Exception {
         MockHttpSession session = login();
-        when(clock.instant()).thenReturn(NOW.plusSeconds(900));
+        clock.current = NOW.plusSeconds(900);
         mvc.perform(get(ROUTE).session(session)).andExpect(status().isUnauthorized());
         assertThat(session.isInvalid()).isTrue();
         verify(ssh).disconnect(session.getId());
