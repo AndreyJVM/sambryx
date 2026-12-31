@@ -19,7 +19,7 @@ cd sambryx
 ./mvnw clean package
 ```
 
-Результат — `target/sambryx-0.0.1-SNAPSHOT.jar` со встроенным frontend.
+Результат — `target/sambryx-0.17.0.jar` со встроенным frontend.
 Версия имени JAR — Maven-версия проекта, а не номер Docker-релиза.
 Для изолированного Samba/SSH-стенда:
 

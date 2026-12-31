@@ -105,7 +105,7 @@ class RangeTest(unittest.TestCase):
         self.previous = os.getcwd()
         os.chdir(self.temp.name)
         self.addCleanup(os.chdir, self.previous)
-        subprocess.run(["git", "init", "-q"], check=True)
+        subprocess.run(["git", "init", "-q", "-b", "master"], check=True)
         self.git("config", "user.email", "ci@example.invalid")
         self.git("config", "user.name", "CI Test")
         self.commit("README.md")

@@ -63,7 +63,11 @@ id -g
 
 Поместите сертификат и ключ в выбранные файлы и отредактируйте `.env`.
 Список опубликованных версий есть в [Releases](https://github.com/AndreyJVM/sambryx/releases);
-например, для версии `v0.15.0` тег образа — `ghcr.io/andreyjvm/sambryx:0.15.0`.
+для [v0.16.2](https://github.com/AndreyJVM/sambryx/releases/tag/v0.16.2) используйте
+`andreyvorobevaqa/sambryx@sha256:166a76e37d26373efd5209227ee96733219c401a77b7e8846d5c0ddc05d1c37b`
+из release.json на Docker Hub. Для выпуска v0.17.0 запланирован переход на GHCR.
+После публикации скопируйте image и image_digest из release.json в формате
+`image@sha256:…`. При откате используйте сохранённые значения предыдущего выпуска.
 Не оставляйте `REPLACE_WITH_RELEASE_TAG` и не используйте `latest`.
 Подготовьте `SSH_KNOWN_HOSTS_FILE` по [инструкции доверия](ssh-host-keys.md#obtain-trusted-key)
 до запуска: файл должен существовать и читаться UID 10001.

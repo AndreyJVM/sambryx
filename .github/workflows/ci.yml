@@ -18,7 +18,6 @@ permissions:
 
 jobs:
   classify:
-    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'dependabot[bot]'
     name: Select Checks
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -33,7 +32,7 @@ jobs:
       browser: ${{ steps.scope.outputs.browser }}
       integration: ${{ steps.scope.outputs.integration }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -51,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Check local links, images, anchors and UTF-8
@@ -70,13 +69,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Validate passive SVG assets
         run: python3 scripts/ci/checks/documents.py assets
       - name: Set up JDK 21 for browser checks
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
@@ -89,7 +88,7 @@ jobs:
           "-Dexec.args=install --with-deps chromium"
       - name: Render branding at desktop and mobile sizes
         run: bash ./mvnw -B -f tools/browser/pom.xml verify -Dit.test=BrandingIT
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: branding-previews
@@ -107,10 +106,10 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: '20.15.0'
           cache: npm
@@ -127,10 +126,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6.3.0
         with:
           java-version: '21'
           distribution: temurin
@@ -140,21 +139,21 @@ jobs:
       - name: Generate backend Allure report
         if: ${{ !cancelled() && hashFiles('target/allure-results/*-result.json') != '' }}
         run: bash ./mvnw -B allure:report
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() && hashFiles('target/allure-results/*-result.json') != '' }}
         with:
           name: backend-allure-results
           path: target/allure-results/
           retention-days: 7
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() && hashFiles('target/site/allure-maven-plugin/index.html') != '' }}
         with:
           name: backend-allure-report
           path: target/site/allure-maven-plugin/
           retention-days: 7
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ failure() && !cancelled() }}
         with:
           name: backend-test-reports
@@ -173,7 +172,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -189,7 +188,7 @@ jobs:
         run: python3 -B -m unittest discover -s scripts/ci/tests -p 'test_*.py' -v
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.3.0
         with:
           java-version: '21'
           distribution: 'temurin'
@@ -199,10 +198,17 @@ jobs:
         run: bash ./mvnw -B clean package -DskipTests
 
       - name: Verify consumed frontend artifact
-        run: bash scripts/ci/release/select-jar.sh target
+        run: |
+          jar=$(bash scripts/ci/release/select-jar.sh target)
+          python3 - "$jar" <<'PYTHON'
+          import os, sys
+          from scripts.ci.release.release import check_version
+          tag = os.environ["GITHUB_REF_NAME"] if os.environ["GITHUB_REF_TYPE"] == "tag" else None
+          print("Verified version", check_version(sys.argv[1], tag))
+          PYTHON
 
       - name: Upload Built JAR Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: sambryx-jar
           path: target/*.jar
@@ -218,18 +224,18 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Set up JDK 21 for browser checks
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
           cache-dependency-path: tools/browser/pom.xml
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: '20.15.0'
           cache: npm
@@ -251,7 +257,7 @@ jobs:
           -Dit.test=WorkspaceIT,AdministratorSessionIT,ConfigurationBackupIT,BackupCreationIT,ShareAccessIT,ServerReadinessIT,BackupComparisonIT,UserDeletionIT,AdStatusIT,PrivateDirectoryIT,StorageIT
       - name: Upload browser diagnostics
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: browser-smoke-report
           path: |
@@ -269,12 +275,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up JDK 21 for Java smoke tests
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
@@ -282,7 +288,7 @@ jobs:
           cache-dependency-path: tools/smoke/pom.xml
 
       - name: Download tested application JAR
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8.0.2
         with:
           name: sambryx-jar
           path: target
@@ -317,15 +323,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Explain human PR policy
-        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-        run: echo 'Human PR checks run after push to master/main; dependency PR checks apply only to Dependabot authors.'
-      - uses: actions/checkout@v4
-        if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'dependabot[bot]'
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Require exactly the selected successful checks
-        if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'dependabot[bot]'
         env:
           EXPECTED_PLAN: ${{ needs.classify.outputs.plan }}
           JOB_RESULTS: ${{ toJSON(needs) }}
@@ -348,23 +349,23 @@ jobs:
       packages: write
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Set up JDK 21 for Java smoke tests
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
           cache-dependency-path: tools/smoke/pom.xml
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: sambryx-jar
           path: target
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -376,7 +377,7 @@ jobs:
         run: python3 scripts/ci/release/release.py publish
       - name: Preserve release files for manual investigation
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: release-files-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

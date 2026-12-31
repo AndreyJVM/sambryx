@@ -10,7 +10,7 @@
     </parent>
     <groupId>mari</groupId>
     <artifactId>sambryx</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>0.17.0</version>
     <name>Sambryx</name>
     <description>Sambryx - Modern Samba Server Management Web UI</description>
 
@@ -145,13 +145,13 @@
                         <phase>generate-resources</phase>
                     </execution>
                     <execution>
-                        <id>npm install</id>
+                        <id>npm ci</id>
                         <goals>
                             <goal>npm</goal>
                         </goals>
                         <phase>generate-resources</phase>
                         <configuration>
-                            <arguments>install</arguments>
+                            <arguments>ci</arguments>
                         </configuration>
                     </execution>
                     <execution>

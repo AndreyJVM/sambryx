@@ -62,7 +62,8 @@ class SimpleReleaseTest(unittest.TestCase):
         self.assertIn(record['jar_sha256'], (self.work / 'SHA256SUMS').read_text())
         pushes = [args for args in self.calls if args[:2] == ('docker', 'push')]
         self.assertEqual(pushes, [('docker', 'push', release.IMAGE + ':1.2.3')])
-        pull = ('docker', 'pull', release.IMAGE + '@' + DIGEST)
+        pull = next(args for args in self.calls if args[:2] == ('docker', '--config'))
+        self.assertEqual(pull[3:], ('pull', release.IMAGE + '@' + DIGEST))
         self.assertIn(pull, self.calls)
         edit = next(args for args in self.calls if args[:3] == ('gh', 'release', 'edit'))
         self.assertLess(self.calls.index(pull), self.calls.index(edit))
@@ -93,7 +94,7 @@ class SimpleReleaseTest(unittest.TestCase):
             'local-smoke': (*smoke, '-Dsmoke.image=' + release.IMAGE + ':1.2.3'),
             'draft': ('gh', 'release', 'create'),
             'push': ('docker', 'push'),
-            'pull': ('docker', 'pull'),
+            'pull': ('docker', '--config'),
             'remote-smoke': (*smoke, '-Dsmoke.image=' + release.IMAGE + '@' + DIGEST),
             'upload': ('gh', 'release', 'upload'),
         }

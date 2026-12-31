@@ -22,7 +22,7 @@ Backend и frontend собираются Maven один раз в Spring Boot JA
 
 ```bash
 ./mvnw clean package
-JAR_FILE=target/sambryx-0.0.1-SNAPSHOT.jar
+JAR_FILE=target/sambryx-0.17.0.jar
 python3 scripts/ci/checks/verify-artifacts.py "$JAR_FILE"
 docker build --build-arg "JAR_FILE=$JAR_FILE" --tag sambryx:local .
 ./mvnw -B -f tools/smoke/pom.xml -Pdocker-smoke verify \

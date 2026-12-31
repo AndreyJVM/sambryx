@@ -339,7 +339,7 @@ registry errors, CodeQL exact source SHA, dependency cancellation/skips и SHA-2
 
 ```bash
 ./mvnw -B -f tools/smoke/pom.xml -Pdocker-smoke verify \
-  -Dsmoke.image=sambryx:local "-Dsmoke.jar=$(realpath target/sambryx-0.0.1-SNAPSHOT.jar)"
+  -Dsmoke.image=sambryx:local "-Dsmoke.jar=$(realpath target/sambryx-0.17.0.jar)"
 ```
 
 Укажите уже собранный образ и соответствующий JAR. Проверяются non-root UID, идентичность JAR,

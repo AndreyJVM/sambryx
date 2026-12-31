@@ -2,6 +2,10 @@
 """Publish a new immutable version; stop for manual investigation on partial failure."""
 
 import argparse
+import base64
+import tempfile
+import zipfile
+import xml.etree.ElementTree as ET
 import hashlib
 import json
 import os
@@ -83,7 +87,9 @@ class Services:
                 headers = {}
                 token = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
                 if token:
-                    headers['Authorization'] = 'Bearer ' + token
+                    actor = os.environ.get('GITHUB_ACTOR', self.repository.split('/')[0])
+                    credentials = base64.b64encode(f'{actor}:{token}'.encode()).decode('ascii')
+                    headers['Authorization'] = 'Basic ' + credentials
                 req = urllib.request.Request(url, headers=headers)
                 with urllib.request.urlopen(req, timeout=30) as response:
                     self.registry_token = json.load(response)['token']
@@ -117,6 +123,18 @@ class Services:
         return digest
 
 
+def check_version(jar, tag=None, pom=Path("pom.xml")):
+    version = ET.parse(pom).getroot().findtext("{*}version")
+    if not version or not STABLE.fullmatch(version):
+        raise ValueError("Expected a stable Maven version")
+    with zipfile.ZipFile(jar) as archive:
+        manifest = archive.read("META-INF/MANIFEST.MF").decode().splitlines()
+    versions = [line for line in manifest if line.startswith("Implementation-Version:")]
+    if versions != ["Implementation-Version: " + version] or (tag and tag != "v" + version):
+        raise ValueError("Maven, JAR manifest and release tag must agree")
+    return version
+
+
 def publish(services, version, sha, directory):
     target = semver(version)
     services.check_codeql(sha)
@@ -146,7 +164,9 @@ def publish(services, version, sha, directory):
     digest = services.digest(version)
     if not digest or not re.fullmatch(r'sha256:[a-f0-9]{64}', digest):
         raise ValueError('Published image digest is missing or invalid')
-    services.command('docker', 'pull', IMAGE + '@' + digest)
+    # A fresh Docker config must be able to fetch the published image without CI credentials.
+    with tempfile.TemporaryDirectory() as config:
+        services.command('docker', '--config', config, 'pull', IMAGE + '@' + digest)
     services.command('bash', './mvnw', '-B', '-f', 'tools/smoke/pom.xml', '-Pdocker-smoke', 'verify',
                      '-Dsmoke.image=' + IMAGE + '@' + digest, '-Dsmoke.jar=' + str(application))
     if services.digest(version) != digest:
@@ -193,6 +213,8 @@ def main():
         head = services.command('git', 'rev-parse', 'HEAD').decode().strip()
         if head != sha or os.environ.get('GITHUB_SHA') != sha:
             raise ValueError('Checked-out source and current tag SHA differ')
+        jar = services.command('bash', 'scripts/ci/release/select-jar.sh', 'target').decode().strip()
+        check_version(jar, 'v' + version)
         record = publish(services, version, sha, directory)
         print(json.dumps(record, indent=2))
         return 0

@@ -17,18 +17,18 @@ class WorkflowConfigTest(unittest.TestCase):
                 self.assertNotIn('  pull_request:', events)
                 self.assertIn('master', events)
 
-    def test_dependency_pr_is_read_only_and_human_pr_has_explicit_gate(self):
+    def test_all_prs_are_read_only_and_require_gate(self):
         workflow = (ROOT / '.github/workflows/ci.yml').read_text()
         self.assertIn('  pull_request:\n', workflow)
         self.assertNotIn('pull_request_target', workflow)
         classify = re.search(r'\n  classify:\n(.*?)(?=\n  documents:)', workflow, re.S).group(1)
-        self.assertIn("github.event.pull_request.user.login == 'dependabot[bot]'", classify)
-        self.assertIn("github.event_name != 'pull_request'", classify)
         self.assertIn('Test CI regression guards', classify)
         gate = re.search(r'\n  quality-gate:\n(.*?)(?=\n  release:)', workflow, re.S).group(1)
-        self.assertIn('Explain human PR policy', gate)
-        self.assertIn("github.event.pull_request.user.login != 'dependabot[bot]'", gate)
-        self.assertIn("github.event_name != 'pull_request'", gate)
+        self.assertNotRegex(classify, r'(?m)^    if:')
+        self.assertNotIn('user.login', workflow)
+        self.assertEqual(gate.count('if:'), 1)
+        self.assertIn('always()', gate)
+        self.assertIn('scope.py gate', gate)
         release = workflow.split('\n  release:', 1)[1]
         self.assertIn("github.event_name == 'push'", release)
         self.assertIn("startsWith(github.ref, 'refs/tags/v')", release)
