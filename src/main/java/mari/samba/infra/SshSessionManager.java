@@ -138,7 +138,7 @@ public class SshSessionManager implements CommandExecutor {
             try (InputStream input = inputData == null
                             ? null
                             : new ByteArrayInputStream(inputData.getBytes(StandardCharsets.UTF_8));
-                    var stdout = new LimitedOutput(4 * 1024 * 1024);
+                    var stdout = new LimitedOutput(8 * 1024 * 1024);
                     var stderr = new LimitedOutput(256 * 1024)) {
                 channel.setOutputStream(stdout);
                 channel.setErrStream(stderr);

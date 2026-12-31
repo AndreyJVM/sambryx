@@ -277,6 +277,33 @@ class SambaConfigServiceTest {
             verifyNoInteractions(commandExecutor);
         }
 
+        @Test
+        void concurrentBackupRejectedDuringRestoreAndGateReleasedOnFailure() throws Exception {
+            var entered = new java.util.concurrent.CountDownLatch(1);
+            var release = new java.util.concurrent.CountDownLatch(1);
+            when(commandExecutor.execute(eq(RESTORE_SESSION), anyString())).thenAnswer(call -> {
+                entered.countDown();
+                release.await(5, java.util.concurrent.TimeUnit.SECONDS);
+                throw new SambaCommandException("Validation failed");
+            });
+            try (var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+                var restore = pool.submit(() -> sambaConfigService.restoreBackup(RESTORE_SESSION, RESTORE_NAME));
+                try {
+                    assertThat(entered.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                            .isTrue();
+                    assertThatThrownBy(() -> sambaConfigService.createBackup("other"))
+                            .isInstanceOf(SambaCommandException.class)
+                            .hasMessageContaining("No changes started");
+                    verify(commandExecutor, never()).execute(eq("other"), anyString());
+                } finally {
+                    release.countDown();
+                }
+                assertThatThrownBy(restore::get).hasCauseInstanceOf(SambaCommandException.class);
+            }
+            sambaConfigService.createBackup("other");
+            verify(commandExecutor).execute("other", LinuxCommands.mkdir("/etc/samba/backups"));
+        }
+
         private static final String RESTORE_SESSION = "restore-session";
         private static final String RESTORE_NAME = "smb.conf.backup_20301015_143000";
 
@@ -309,7 +336,9 @@ class SambaConfigServiceTest {
                             eq(LinuxCommands.copy("/etc/samba/backups/" + RESTORE_NAME, "/etc/samba/smb.conf"))))
                     .thenThrow(failure);
             assertThatThrownBy(() -> sambaConfigService.restoreBackup(RESTORE_SESSION, RESTORE_NAME))
-                    .isSameAs(failure);
+                    .isInstanceOf(mari.samba.core.RestoreException.class)
+                    .hasMessageContaining("COPY")
+                    .hasCause(failure);
             var order = inOrder(commandExecutor);
             order.verify(commandExecutor)
                     .execute(RESTORE_SESSION, LinuxCommands.testparmSilent("/etc/samba/backups/" + RESTORE_NAME));
@@ -332,7 +361,9 @@ class SambaConfigServiceTest {
             when(commandExecutor.execute(eq(RESTORE_SESSION), eq(LinuxCommands.systemctl("restart", "smbd"))))
                     .thenThrow(failure);
             assertThatThrownBy(() -> sambaConfigService.restoreBackup(RESTORE_SESSION, RESTORE_NAME))
-                    .isSameAs(failure);
+                    .isInstanceOf(mari.samba.core.RestoreException.class)
+                    .hasMessageContaining("RESTART")
+                    .hasCause(failure);
             var order = inOrder(commandExecutor);
             order.verify(commandExecutor)
                     .execute(RESTORE_SESSION, LinuxCommands.testparmSilent("/etc/samba/backups/" + RESTORE_NAME));

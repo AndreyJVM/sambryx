@@ -5,7 +5,11 @@ JRE 21 входит в образ; Java на управляемом сервер
 
 ## Образы
 
-Поставляется один стандартный образ `ghcr.io/andreyjvm/sambryx` на базе
+В релизе [v0.16.2](https://github.com/AndreyJVM/sambryx/releases/tag/v0.16.2) опубликованы
+метаданные Docker Hub. Для установки используйте поле image и digest из release.json
+именно выбранной версии. [Инструкция для production](production.md) содержит пример.
+
+Для v0.17.0 подготовлен один стандартный образ `ghcr.io/andreyjvm/sambryx` на базе
 `eclipse-temurin:21-jre-alpine`. Отдельных образов для Debian и Ubuntu нет:
 это целевые семейства управляемого сервера и хоста Docker, а не база образа панели.
 
@@ -94,6 +98,11 @@ Production-конфигурация с HTTPS и дополнительным Sam
 | `docs.yml` | Публикация документации из `master` в GitHub Pages. |
 | `samba-node-sandbox.yml` | Сборка и публикация образа тестового Samba-стенда в GitHub Container Registry. |
 
+Все pull request в master/main запускают выбор проверок по полному диапазону изменений.
+Quality Gate требует успешного выполнения каждого выбранного задания для всех авторов.
+Ручной запуск проверяет весь проект без публикации. Сборка сравнивает версию Maven
+с Implementation-Version в манифесте JAR и проверяет совпадение с тегом при выпуске.
+
 В `ci.yml` запись разрешена только release-job. Он получает `contents: write` для
 GitHub Release, `packages: write` для GitHub Container Registry (`ghcr.io`) и `actions: read` для проверки CodeQL. Публикация использует стандартный GITHUB_TOKEN.
 
@@ -112,7 +121,9 @@ GitHub Release, `packages: write` для GitHub Container Registry (`ghcr.io`) �
    Dockerfile упаковывает этот JAR; локальный smoke проверяет non-root runtime, идентичность JAR,
    ресурсы UI и API. Повторной Maven-сборки в release-job нет.
 5. Создаётся draft GitHub Release с автоматически сформированными notes. Публикуется образ
-   `ghcr.io/andreyjvm/sambryx:X.Y.Z`, затем скачивается по digest и снова проходит smoke.
+   `ghcr.io/andreyjvm/sambryx:X.Y.Z`, затем скачивается по digest с пустой конфигурацией Docker
+   и снова проходит smoke. Если пакет недоступен анонимно, выпуск останется черновиком.
+   Проверьте видимость пакета и восстановите выпуск по инструкции ниже.
 6. В draft загружаются `application.jar`, `SHA256SUMS`, `release.json`. Metadata содержит
    source SHA, версию, image repository, manifest digest и SHA-256 JAR.
 7. Draft становится публичным. GitHub latest не переводится на более старую stable-версию.

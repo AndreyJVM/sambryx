@@ -6,6 +6,7 @@ on:
     paths:
       - 'docs/**'
       - 'mkdocs.yml'
+      - '.github/requirements-docs.txt'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -24,17 +25,17 @@ jobs:
       contents: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: 3.x
+          python-version: '3.13'
 
       - name: Install MkDocs and Material theme
         run: |
-          pip install mkdocs-material
+          python -m pip install -r .github/requirements-docs.txt
 
       - name: Deploy to GitHub Pages
         run: |
-          mkdocs gh-deploy --force
+          mkdocs gh-deploy --strict --force

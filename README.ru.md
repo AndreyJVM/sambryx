@@ -95,8 +95,11 @@ Docker использует собранный JAR с frontend. Перед ло�
 # Build without tests
 ./mvnw clean package -DskipTests
 
-# Run tests
+# Тесты на Linux с GNU-утилитами
 ./mvnw test
+
+# На macOS вместо предыдущей команды запустите backend в Linux
+bash scripts/test-linux.sh
 
 # Check code style (Spotless)
 ./mvnw spotless:check

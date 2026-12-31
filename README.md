@@ -99,8 +99,11 @@ describes artifact checks and packaging commands.
 # Build without tests
 ./mvnw clean package -DskipTests
 
-# Run tests
+# Run tests on Linux with GNU tools
 ./mvnw test
+
+# On macOS, run backend fixtures in disposable Linux instead
+bash scripts/test-linux.sh
 
 # Check code style (Spotless)
 ./mvnw spotless:check

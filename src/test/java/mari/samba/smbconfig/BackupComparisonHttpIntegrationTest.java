@@ -70,7 +70,8 @@ class BackupComparisonHttpIntegrationTest {
     @MockitoBean
     private SshSessionManager ssh;
 
-    @MockitoBean(name = "sessionClock")
+    // The scheduled session cleanup continues between test methods.
+    @MockitoBean(name = "sessionClock", reset = org.springframework.test.context.bean.override.mockito.MockReset.NONE)
     private Clock clock;
 
     @BeforeEach

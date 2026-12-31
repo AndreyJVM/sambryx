@@ -14,7 +14,7 @@ Java HTTP-сервер и подменяют API на границе HTTP. Ну�
 
 ## Backend-отчёт Allure
 
-Для корневого JUnit 5 набора нужен JDK 21. Docker, Node.js и глобальная установка Allure
+Для корневого JUnit 5 набора нужны Linux, GNU-утилиты и JDK 21. На macOS используйте `bash scripts/test-linux.sh`. На Linux Docker, Node.js и глобальная установка Allure
 для обычных backend-тестов не требуются. Из корня проекта:
 
 ```bash

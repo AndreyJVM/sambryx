@@ -38,6 +38,9 @@ def select(paths, dependency_pr=False):
             selected.add("documents")
             if path.startswith("docs/"):
                 selected.add("mkdocs")
+        elif path.startswith(tuple(root + area for root in ("src/main/java/mari/samba/", "src/test/java/mari/samba/")
+                                   for area in ("infra/", "smbconfig/", "filesystem/"))):
+            selected.update({"backend", "package", "integration"})
         elif path.startswith(("src/main/java/", "src/test/java/")):
             selected.update({"backend", "package"})
         elif path.startswith(("frontend/src/", "frontend/tests/", "frontend/e2e/")) and PurePosixPath(path).suffix in {".ts", ".tsx", ".js", ".mjs", ".css"}:

@@ -119,6 +119,14 @@ class BackupSshIT {
         assertThat(result.chars().limit(4_194_304).allMatch(value -> value == 0))
                 .isTrue();
 
+        assertThatThrownBy(() -> ssh.execute(SESSION, "head -c 8388609 /dev/zero"))
+                .isInstanceOf(SambaCommandException.class)
+                .hasMessageContaining("exceeded 8388608 bytes");
+        assertThatThrownBy(() -> ssh.execute(SESSION, "head -c 262145 /dev/zero >&2"))
+                .isInstanceOf(SambaCommandException.class)
+                .hasMessageContaining("exceeded 262144 bytes");
+        assertThat(ssh.execute(SESSION, "printf recovered")).isEqualTo("recovered");
+
         String blocked = "/home/admin/blocked-stdin";
         exec(container, "", "mkfifo", blocked);
         assertThatThrownBy(() -> ssh.execute(SESSION, "cat -- '" + blocked + "'", input))

@@ -175,6 +175,12 @@ class RangeTest(unittest.TestCase):
         self.assertEqual(set(scope.changes(event, "push", "refs/heads/master")),
                          {"README.md", "renamed.md", "docs/second.md"})
 
+    def test_remote_commands_and_backups_require_production_smoke(self):
+        for path in ("src/main/java/mari/samba/infra/SshSessionManager.java",
+                     "src/test/java/mari/samba/smbconfig/BackupSshIT.java",
+                     "src/main/java/mari/samba/filesystem/FileSystemService.java"):
+            self.assertTrue({"backend", "package", "integration"}.issubset(scope.select([path])))
+
     def test_empty_zero_missing_manual_and_tag_ranges(self):
         event = {"before": self.base, "after": self.base}
         self.assertEqual(scope.select(scope.changes(event, "push", "refs/heads/master")), scope.FULL)

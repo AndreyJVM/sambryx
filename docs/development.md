@@ -11,6 +11,16 @@
 
 Установке готового Docker-образа эти инструменты сборки не нужны.
 
+## Linux-тесты на macOS
+
+Интеграционные фикстуры используют Bash и GNU find, stat, ln и sort. Для проверки
+backend с Docker выполните `bash scripts/test-linux.sh` в корне проекта.
+Скрипт копирует исходники в одноразовый Linux-контейнер с JDK 21 и запускает Maven
+без frontend. Он не подключается к рабочему Samba-серверу. На Linux с GNU-утилитами
+можно выполнить `./mvnw test -Dfrontend.skip=true -Dfrontend.copy.skip=true`.
+Для обычной сборки на macOS используйте `./mvnw clean package -DskipTests` после
+успешной проверки в Linux.
+
 ## Сборка и запуск
 
 ```bash

@@ -55,9 +55,13 @@ jobs:
           persist-credentials: false
       - name: Check local links, images, anchors and UTF-8
         run: python3 scripts/ci/checks/documents.py
+      - uses: actions/setup-python@v7
+        if: needs.classify.outputs.mkdocs == 'true'
+        with:
+          python-version: '3.13'
       - name: Install documentation builder
         if: needs.classify.outputs.mkdocs == 'true'
-        run: pip install mkdocs-material==9.7.6
+        run: python -m pip install -r .github/requirements-docs.txt
       - name: Build documentation strictly
         if: needs.classify.outputs.mkdocs == 'true'
         run: mkdocs build --strict
