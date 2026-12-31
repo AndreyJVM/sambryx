@@ -1,33 +1,37 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/sambryx/logo-full-dark.svg">
+  <img src="frontend/public/sambryx/logo-full-light.svg" alt="Sambryx" width="280">
+</picture>
+
 [English](README.md) | **Русский**
 
-<p align="center">
-  <img src="frontend/public/sambryx/logo-full-light.svg" alt="Sambryx" width="192" height="64">
-</p>
+[![CI](https://github.com/AndreyJVM/sambryx/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/AndreyJVM/sambryx/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/AndreyJVM/sambryx/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/AndreyJVM/sambryx/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/AndreyJVM/sambryx?color=blue&logo=github)](https://github.com/AndreyJVM/sambryx/releases)
+[![Java 21](https://img.shields.io/badge/Java-21-596675)](pom.xml)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-596675)](LICENSE)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Java-21-orange.svg" alt="Java 21">
-  <img src="https://img.shields.io/badge/Spring%20Boot-3.4-brightgreen.svg" alt="Spring Boot">
-  <img src="https://img.shields.io/badge/Docker-Ready-blue.svg" alt="Docker Ready">
-  <img src="https://img.shields.io/badge/code%20style-palantir--spotless-magenta.svg" alt="Code Style">
-  <img src="https://img.shields.io/badge/Docs-MkDocs%20Material-purple.svg" alt="Documentation">
-</p>
+**Управление файловыми серверами Samba в Linux по SSH.**
 
-<p align="center">
-  <img src="docs/assets/screenshots/dashboard.png" alt="Dashboard Sambryx: состояние службы, активные сеансы, открытые файлы и использование диска на демонстрационных данных" width="1440">
-</p>
+Посмотрите, кто открыл файл, проверьте доступ к общей папке и восстановите предыдущую конфигурацию Samba из браузера.
 
-*Обзор Dashboard с демонстрационными данными.*
+[Установка](#установка-с-docker) · [Архитектура](docs/architecture.md) · [Восстановление](docs/configuration-backups.md) · [Релизы](https://github.com/AndreyJVM/sambryx/releases) · [Документация](https://andreyjvm.github.io/sambryx/)
 
-**Sambryx** — это современная веб-панель управления файловыми серверами Samba на Linux.
-Позволяет системным администраторам централизованно управлять каталогами, учетными записями,
-правами доступа и глобальными параметрами `smb.conf`. Управляемый сервер подключается по SSH. Основной способ поставки панели — Docker.
+<img src="docs/assets/screenshots/dashboard.png" alt="Демонстрационные данные о службе, сеансах, открытых файлах и дисках" width="900">
 
-Откройте **Диски и файлы** в основном меню для работы с файлами сервера.
-После входа раздел также доступен напрямую по `/ui/storage`. Dashboard остаётся обзором сервера.
+</div>
 
-## Документация
+## Как это работает
 
-Полное руководство пользователя, инструкции по настройке и описание архитектуры доступны в **[документации](https://AndreyJVM.github.io/sambryx/)**. Связанные руководства написаны на русском языке.
+Nginx принимает HTTPS-запросы. Сервис Spring Boot отдаёт интерфейс React и подключается по SSH к выбранному Linux-серверу. Файлы и учётные записи остаются на сервере Samba. Устанавливать Java на него не требуется.
+
+| Задача | Что проверить |
+| --- | --- |
+| Найти открытый файл | На главной странице видны сеансы и открытые файлы. Для просмотра каталогов откройте **Диски и файлы** по адресу `/ui/storage`. |
+| Разобраться с доступом | [Проверьте права](docs/access-diagnostics.md) перед изменением учётной записи или общей папки. |
+| Восстановить конфигурацию | [Сравните копию](docs/configuration-backups.md) с текущим `smb.conf`. После восстановления проверьте службу и доступ по SMB. Файлы общих папок в копию конфигурации не входят. |
 
 ## Установка с Docker
 

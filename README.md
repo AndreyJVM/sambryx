@@ -1,34 +1,37 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/sambryx/logo-full-dark.svg">
+  <img src="frontend/public/sambryx/logo-full-light.svg" alt="Sambryx" width="280">
+</picture>
+
 **English** | [Русский](README.ru.md)
 
-<p align="center">
-  <img src="frontend/public/sambryx/logo-full-light.svg" alt="Sambryx" width="192" height="64">
-</p>
+[![CI](https://github.com/AndreyJVM/sambryx/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/AndreyJVM/sambryx/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/AndreyJVM/sambryx/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/AndreyJVM/sambryx/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/AndreyJVM/sambryx?color=blue&logo=github)](https://github.com/AndreyJVM/sambryx/releases)
+[![Java 21](https://img.shields.io/badge/Java-21-596675)](pom.xml)
+[![Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-596675)](LICENSE)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Java-21-orange.svg" alt="Java 21">
-  <img src="https://img.shields.io/badge/Spring%20Boot-3.4-brightgreen.svg" alt="Spring Boot">
-  <img src="https://img.shields.io/badge/Docker-Ready-blue.svg" alt="Docker Ready">
-  <img src="https://img.shields.io/badge/code%20style-palantir--spotless-magenta.svg" alt="Code Style">
-  <img src="https://img.shields.io/badge/Docs-MkDocs%20Material-purple.svg" alt="Documentation">
-</p>
+**Manage Samba file servers on Linux over SSH.**
 
-<p align="center">
-  <img src="docs/assets/screenshots/dashboard.png" alt="Sambryx Dashboard showing service status, active sessions, open files and disk usage with demo data" width="1440">
-</p>
+See who has a file open, check access to a share and restore a previous Samba configuration from your browser.
 
-*Dashboard preview with demo data.*
+[Install](#docker-installation) · [Architecture](docs/architecture.md) · [Recovery](docs/configuration-backups.md) · [Releases](https://github.com/AndreyJVM/sambryx/releases) · [Documentation (RU)](https://andreyjvm.github.io/sambryx/)
 
-**Sambryx** is a web control panel for Samba file servers on Linux.
-It lets administrators manage shares, accounts, access permissions and global
-`smb.conf` settings through SSH. Docker is the primary distribution format.
+<img src="docs/assets/screenshots/dashboard.png" alt="Demo dashboard with service status, sessions, open files and disk usage" width="900">
 
-Open **Storage and files** in the main menu to browse and manage server files.
-The section also opens directly at `/ui/storage` after signing in. Dashboard remains a server overview.
+</div>
 
-## Documentation
+## How it works
 
-The **[documentation](https://AndreyJVM.github.io/sambryx/)** provides user guides,
-configuration instructions and architecture details. The linked guides are in Russian.
+Nginx terminates HTTPS. A Spring Boot service serves the React interface and connects to the selected Linux host over SSH. Samba keeps the files and accounts on that host. The managed server needs no Java runtime.
+
+| Task | What to check |
+| --- | --- |
+| Investigate a connection | Review sessions and open files on the dashboard. Browse paths under **Storage and files** at `/ui/storage`. |
+| Diagnose access | [Check permissions](docs/access-diagnostics.md) before changing an account or share. |
+| Restore configuration | [Compare a backup](docs/configuration-backups.md) with the active `smb.conf`. After restoring, check the service and SMB access. Configuration backups do not include shared files. |
 
 ## Docker installation
 
