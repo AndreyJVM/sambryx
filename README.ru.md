@@ -35,6 +35,14 @@ Nginx принимает HTTPS-запросы. Сервис Spring Boot отда
 
 ## Установка с Docker
 
+Готовый образ для Linux amd64 можно скачать без входа в GHCR.
+
+```bash
+docker pull ghcr.io/andreyjvm/sambryx:0.17.0
+```
+
+[Файлы релиза и SHA-256](https://github.com/AndreyJVM/sambryx/releases/tag/v0.17.0) · [Проверка запуска](https://github.com/AndreyJVM/sambryx/actions/runs/53138588135)
+
 Для одного администратора с существующим Samba-сервером начните с
 [быстрого старта](docs/quickstart.md): готовый образ, Docker Compose и HTTPS через Nginx.
 На машине с панелью нужны Docker Engine, Compose и доверенный TLS-сертификат;

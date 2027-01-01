@@ -35,6 +35,14 @@ Nginx terminates HTTPS. A Spring Boot service serves the React interface and con
 
 ## Docker installation
 
+Pull the Linux amd64 image without signing in to GHCR.
+
+```bash
+docker pull ghcr.io/andreyjvm/sambryx:0.17.0
+```
+
+[Release files and SHA-256](https://github.com/AndreyJVM/sambryx/releases/tag/v0.17.0) · [Runtime checks](https://github.com/AndreyJVM/sambryx/actions/runs/53138588135)
+
 For one administrator with an existing Samba server, start with the
 [quick start](docs/quickstart.md): a prebuilt image, Docker Compose and HTTPS through Nginx.
 The panel host needs Docker Engine, Compose and a trusted TLS certificate;

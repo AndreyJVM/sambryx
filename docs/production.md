@@ -65,8 +65,14 @@ id -g
 Список опубликованных версий есть в [Releases](https://github.com/AndreyJVM/sambryx/releases);
 для [v0.16.2](https://github.com/AndreyJVM/sambryx/releases/tag/v0.16.2) используйте
 `andreyvorobevaqa/sambryx@sha256:166a76e37d26373efd5209227ee96733219c401a77b7e8846d5c0ddc05d1c37b`
-из release.json на Docker Hub. Для выпуска v0.17.0 запланирован переход на GHCR.
-После публикации скопируйте image и image_digest из release.json в формате
+из release.json на Docker Hub. Для [v0.17.0](https://github.com/AndreyJVM/sambryx/releases/tag/v0.17.0)
+на Linux amd64 используйте опубликованный образ GHCR.
+
+```dotenv
+SAMBRYX_IMAGE=ghcr.io/andreyjvm/sambryx@sha256:8c60d6956e4c477c631d687b659dbd9368c46753631db296da05b3bbf058a5a1
+```
+
+Для других версий скопируйте image и image_digest из release.json в формате
 `image@sha256:…`. При откате используйте сохранённые значения предыдущего выпуска.
 Не оставляйте `REPLACE_WITH_RELEASE_TAG` и не используйте `latest`.
 Подготовьте `SSH_KNOWN_HOSTS_FILE` по [инструкции доверия](ssh-host-keys.md#obtain-trusted-key)
