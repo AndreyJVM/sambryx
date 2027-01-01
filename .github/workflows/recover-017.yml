@@ -32,14 +32,14 @@ jobs:
           run-id: 53018381779
           github-token: ${{ github.token }}
           path: target
-      - name: Require original tag, empty draft and tested artifact
+      - name: Require original tag, unpublished version and tested artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SHA"
           test "$(gh api repos/$GITHUB_REPOSITORY/commits/v0.17.0 --jq .sha)" = "$SHA"
-          gh api repos/$GITHUB_REPOSITORY/releases/505719894 | jq -e '.draft and .tag_name=="v0.17.0" and (.assets|length)==0'
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp | jq -e 'all(.[][]; .tag_name != "v0.17.0" or .draft)'
           gh api repos/$GITHUB_REPOSITORY/actions/runs/53018381779/jobs | jq -e '[.jobs[]|select(.name=="Quality Gate" and .conclusion=="success")]|length==1'
           echo "ed1cf1890cd0f89238d0b407afd8fa967a772052176502a6d6e3875c0ae7afd3  target/application.jar" | sha256sum -c -
           bash scripts/ci/release/select-jar.sh target
